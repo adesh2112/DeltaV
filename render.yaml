@@ -2,7 +2,7 @@ services:
   - type: web
     name: deltav-by-aim
     runtime: docker
-    plan: starter
+    plan: free
     region: singapore
     healthCheckPath: /api/health
     autoDeploy: true
@@ -49,12 +49,10 @@ services:
         sync: false
 
 
-    disk:
-      name: deltav-media
-      mountPath: /app/storage
-      sizeGB: 10
 databases:
   - name: deltav-postgres
-    plan: basic-256mb
+    plan: free
     region: singapore
+
+
 
