@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+!.env.template
+.owner-bootstrap-token
+.git
+node_modules
+.next
+storage
+prisma/dev.db*

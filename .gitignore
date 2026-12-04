@@ -32,6 +32,13 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# local storage and sqlite db
+/storage
+/prisma/dev.db*
+/prisma/schema.render.prisma
+.owner-bootstrap-token
 
 # vercel
 .vercel
@@ -39,3 +46,52 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+!.env.template
+
+# Owner credentials
+.owner-bootstrap-token
+*.pem
+*.key
+*.p12
+
+# Dependencies and builds
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# Local databases
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.bak
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Logs and temporary files
+*.log
+.tmp/
+temp/
+tmp/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+
+src/generated/prisma/query_engine-windows.dll.node
+
+# DeltaV local media and database files
+storage/
+prisma/dev.db*

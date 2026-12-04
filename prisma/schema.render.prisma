@@ -1,0 +1,435 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  name                 String
+  passwordHash         String?
+  avatarUrl            String?
+  googleId             String?   @unique
+  role                 String    @default("USER") // OWNER | SUPER_ADMIN | ADMIN | MODERATOR | SUPPORT | USER
+  permissionsJson      String    @default("[]")
+  isSuspended          Boolean   @default(false)
+  emailVerifiedAt      DateTime?
+  lifetimeAccess       Boolean   @default(false)
+  mfaEnabled           Boolean   @default(false)
+  mfaSecretEncrypted   String?
+  mfaRecoveryHashes    String?
+  plan                 String    @default("FREE") // FREE | CREATOR_MONTHLY | CREATOR_YEARLY | LIFETIME_OWNER
+  subscriptionStatus   String    @default("INACTIVE") // INACTIVE | ACTIVE | CANCELLED | PAST_DUE
+  subscriptionStartsAt DateTime?
+  subscriptionEndsAt   DateTime?
+  editsLimit           Int       @default(2)
+  editsUsed            Int       @default(0)
+  freeEditsUsed        Int       @default(0)
+  dailyQuotaDate       String?
+  dailyExportsUsed     Int       @default(0)
+  activeExportCount    Int       @default(0)
+  storageLimitBytes    BigInt    @default(5368709120) // 5 GB
+  storageUsedBytes     BigInt    @default(0)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  settings           UserSettings?
+  folders            Folder[]
+  projects           Project[]
+  mediaAssets        MediaAsset[]
+  subtitleTemplates  SubtitleTemplate[]
+  brandKits          BrandKit[]
+  exportJobs         ExportJob[]
+  resetTokens        PasswordResetToken[]
+  sessions           UserSession[]
+  loginNotifications LoginNotification[]
+  transactions       SubscriptionTransaction[]
+  auditLogs          AuditLog[]
+}
+
+model DeviceEntitlement {
+  id              String   @id @default(cuid())
+  deviceHash      String   @unique
+  softClusterHash String?
+  dailyQuotaDate  String?
+  freeEditsLimit  Int      @default(2)
+  freeEditsUsed   Int      @default(0)
+  claimedByUserId String?
+  firstProjectId  String?
+  createdAt       DateTime @default(now())
+  lastSeenAt      DateTime @updatedAt
+}
+
+model PlatformConfig {
+  id                    String   @id @default("singleton")
+  ownerLocked           Boolean  @default(false)
+  ownerUserId           String?
+  ownerEmail            String   @default("admakasare1234@gmail.com")
+  quotaTimezone         String   @default("Asia/Kolkata")
+  dailyFreeExportsLimit Int      @default(2)
+  monthlyPriceInr       Int      @default(399)
+  sixMonthPriceInr      Int      @default(1999)
+  yearlyPriceInr        Int      @default(3499)
+  monthlyPriceUsd       Float    @default(9)
+  sixMonthPriceUsd      Float    @default(49)
+  yearlyPriceUsd        Float    @default(79)
+  freeEditsLimit        Int      @default(2)
+  monthlyEditsLimit     Int      @default(30)
+  sixMonthEditsLimit    Int      @default(180)
+  yearlyEditsLimit      Int      @default(400)
+  paymentProvider       String   @default("razorpay") // razorpay | stripe
+  paymentKeyId          String?
+  paymentSecretEnc      String?
+  paymentWebhookEnc     String?
+  systemSttBaseUrl      String?
+  systemSttModel        String?
+  systemSttKeyEnc       String?
+  systemLlmBaseUrl      String?
+  systemLlmModel        String?
+  systemLlmKeyEnc       String?
+  maintenanceMode       Boolean  @default(false)
+  registrationsEnabled  Boolean  @default(true)
+  freeTrialEnabled      Boolean  @default(true)
+  maxUploadMb           Int      @default(2048)
+  updatedAt             DateTime @updatedAt
+}
+
+model SubscriptionTransaction {
+  id                     String    @id @default(cuid())
+  userId                 String
+  plan                   String // CREATOR_MONTHLY | CREATOR_SIX_MONTH | CREATOR_YEARLY
+  currency               String // INR | USD
+  amount                 Float
+  baseInrAmount          Float     @default(0)
+  chargedCurrency        String    @default("INR")
+  chargedAmount          Float     @default(0)
+  exchangeRate           Float?
+  rateTimestamp          DateTime?
+  quoteExpiresAt         DateTime?
+  convertedInrAmount     Float?
+  feeInr                 Float?
+  taxInr                 Float?
+  netSettlementInr       Float?
+  settlementId           String?
+  settlementStatus       String?
+  provider               String // razorpay | stripe
+  providerOrderId        String?
+  providerPaymentId      String?
+  providerSubscriptionId String?
+  receipt                String?
+  failureReason          String?
+  status                 String    @default("PENDING") // PENDING | PAID | FAILED | REFUNDED | CANCELLED
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ExchangeRateCache {
+  id        String   @id @default(cuid())
+  pair      String   @unique
+  rate      Float
+  source    String
+  fetchedAt DateTime @default(now())
+}
+
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  provider    String
+  eventId     String   @unique
+  eventType   String
+  payloadHash String
+  createdAt   DateTime @default(now())
+}
+
+model UserSession {
+  id           String    @id @default(cuid())
+  userId       String
+  tokenId      String    @unique
+  deviceLabel  String    @default("Web Browser")
+  ipHash       String?
+  mfaVerified  Boolean   @default(false)
+  lastActiveAt DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LoginNotification {
+  id          String   @id @default(cuid())
+  userId      String
+  deviceLabel String
+  ipHash      String?
+  success     Boolean  @default(true)
+  reason      String?
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  actorId       String?
+  actorEmail    String
+  actorRole     String
+  action        String
+  targetType    String
+  targetId      String?
+  previousValue String?
+  newValue      String?
+  success       Boolean  @default(true)
+  ipHash        String?
+  createdAt     DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+}
+
+model DatabaseBackup {
+  id          String   @id @default(cuid())
+  filename    String   @unique
+  storagePath String
+  sizeBytes   BigInt
+  sha256      String
+  createdById String?
+  isProtected Boolean  @default(true)
+  status      String   @default("COMPLETED")
+  createdAt   DateTime @default(now())
+}
+
+model UserSettings {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  defaultLanguage     String   @default("en")
+  exportQuality       String   @default("high")
+  exportAspectRatio   String   @default("16:9")
+  autoSaveIntervalSec Int      @default(5)
+  sttProvider         String   @default("openai")
+  sttApiKeyEncrypted  String?
+  sttBaseUrl          String?
+  sttModel            String?
+  llmApiKeyEncrypted  String?
+  llmBaseUrl          String?
+  llmModel            String?
+  themePreference     String   @default("system")
+  updatedAt           DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  token     String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Folder {
+  id        String    @id @default(cuid())
+  userId    String
+  name      String
+  color     String    @default("#7c3aed")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projects Project[]
+}
+
+model Project {
+  id                  String   @id @default(cuid())
+  userId              String
+  folderId            String?
+  title               String
+  description         String?
+  status              String   @default("DRAFT") // DRAFT | PROCESSING | READY | EXPORTED
+  aspectRatio         String   @default("16:9") // 16:9 | 9:16 | 1:1 | 4:5
+  durationSec         Float    @default(0)
+  width               Int      @default(1920)
+  height              Int      @default(1080)
+  fps                 Float    @default(30)
+  thumbnailUrl        String?
+  activeLanguage      String   @default("en")
+  subtitlePresetId    String   @default("viral-creator")
+  entitlementConsumed Boolean  @default(false)
+  timelineData        String   @default("{}")
+  aiMetadata          String   @default("{}")
+  lastOpenedAt        DateTime @default(now())
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folder          Folder?          @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  mediaAssets     MediaAsset[]
+  transcripts     Transcript[]
+  subtitleTracks  SubtitleTrack[]
+  translationJobs TranslationJob[]
+  exportJobs      ExportJob[]
+}
+
+model MediaAsset {
+  id           String   @id @default(cuid())
+  userId       String
+  projectId    String?
+  kind         String   @default("VIDEO") // VIDEO | AUDIO | IMAGE | LOGO
+  filename     String
+  originalName String
+  mimeType     String
+  sizeBytes    BigInt
+  storageKey   String
+  durationSec  Float    @default(0)
+  width        Int?
+  height       Int?
+  fps          Float?
+  hasAudio     Boolean  @default(true)
+  codec        String?
+  thumbnailKey String?
+  audioKey     String?
+  waveformJson String?
+  createdAt    DateTime @default(now())
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project     Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  transcripts Transcript[]
+}
+
+model Transcript {
+  id               String   @id @default(cuid())
+  projectId        String
+  mediaAssetId     String
+  sourceLanguage   String   @default("en")
+  detectedLanguage String?
+  provider         String   @default("openai")
+  status           String   @default("PENDING") // PENDING | EXTRACTING_AUDIO | DETECTING_LANGUAGE | TRANSCRIBING | SYNCHRONIZING | COMPLETED | FAILED | REQUIRES_CONFIG
+  progress         Int      @default(0)
+  stageLabel       String?
+  errorMessage     String?
+  fullText         String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  project        Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  mediaAsset     MediaAsset      @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+  subtitleTracks SubtitleTrack[]
+}
+
+model SubtitleTrack {
+  id            String   @id @default(cuid())
+  projectId     String
+  transcriptId  String?
+  languageCode  String
+  languageLabel String
+  isOriginal    Boolean  @default(false)
+  isDefault     Boolean  @default(false)
+  styleJson     String   @default("{}")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  project    Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  transcript Transcript?       @relation(fields: [transcriptId], references: [id], onDelete: SetNull)
+  segments   SubtitleSegment[]
+}
+
+model SubtitleSegment {
+  id         String   @id @default(cuid())
+  trackId    String
+  index      Int
+  startTime  Float
+  endTime    Float
+  text       String
+  wordsJson  String?
+  speaker    String?
+  confidence Float?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  track SubtitleTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@index([trackId, index])
+}
+
+model TranslationJob {
+  id             String   @id @default(cuid())
+  projectId      String
+  sourceTrackId  String
+  targetLanguage String
+  targetLabel    String
+  status         String   @default("PENDING") // PENDING | TRANSLATING | COMPLETED | FAILED | REQUIRES_CONFIG
+  progress       Int      @default(0)
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model SubtitleTemplate {
+  id          String   @id @default(cuid())
+  userId      String?
+  name        String
+  category    String   @default("Creator")
+  isBuiltIn   Boolean  @default(false)
+  previewText String   @default("Create More. Edit Less.")
+  styleJson   String
+  createdAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BrandKit {
+  id                String   @id @default(cuid())
+  userId            String
+  name              String
+  primaryColor      String   @default("#7c3aed")
+  secondaryColor    String   @default("#3b82f6")
+  accentColor       String   @default("#f59e0b")
+  fontFamily        String   @default("Inter")
+  logoMediaId       String?
+  logoPosition      String   @default("top-right")
+  subtitleStyleJson String   @default("{}")
+  introText         String?
+  outroText         String?
+  isDefault         Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ExportJob {
+  id               String    @id @default(cuid())
+  userId           String
+  projectId        String
+  format           String    @default("MP4") // MP4 | SRT | VTT
+  resolution       String    @default("720p") // 720p | 1080p | 4k
+  aspectRatio      String    @default("16:9")
+  fps              Float     @default(30)
+  quality          String    @default("high") // draft | standard | high | ultra
+  subtitleTrackId  String?
+  burnSubtitles    Boolean   @default(true)
+  includeWatermark Boolean   @default(false)
+  status           String    @default("QUEUED") // QUEUED | RENDERING | COMPLETED | FAILED
+  progress         Int       @default(0)
+  stageLabel       String?
+  outputStorageKey String?
+  outputSizeBytes  BigInt?
+  errorMessage     String?
+  durationSec      Float?
+  createdAt        DateTime  @default(now())
+  completedAt      DateTime?
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
