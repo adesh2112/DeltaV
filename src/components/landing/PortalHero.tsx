@@ -39,7 +39,7 @@ export function PortalHero({ isAuthenticated }: { isAuthenticated: boolean }) {
     <section
       ref={containerRef}
       aria-label="DeltaV by AIM Portal"
-      className="relative h-[220vh] bg-[#0A0C0E] border-b border-[rgba(237,231,220,0.13)]"
+      className="relative h-[220vh] bg-[#0A0C0E] border-b border-[rgba(237,231,220,0.13)] overflow-x-clip"
     >
       <div className="sticky top-0 h-screen w-full overflow-hidden flex items-center justify-center">
         {/* Background studio image revealed behind portal doors */}
